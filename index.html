@@ -4,6 +4,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Portal De Chamados</title>
+    <!-- Script inline para prevenir flash de tema claro se o usuário escolheu escuro -->
+    <script>
+        (function() {
+            const savedTheme = localStorage.getItem('theme');
+            if (savedTheme === 'dark') {
+                document.documentElement.setAttribute('data-theme', 'dark');
+            } else {
+                document.documentElement.setAttribute('data-theme', 'light');
+            }
+        })();
+    </script>
     <link rel="icon" type="image/x-icon" href="multcaixa_logo.ico">
     
     <!-- Link para ícones Bootstrap via CDN -->
@@ -17,13 +28,18 @@
 </head>
 <body>
 
+    <!-- Botão de Tema Flutuante (para Telas de Login, Carregamento e Pendente) -->
+    <button class="btn-theme-toggle-floating" id="theme-toggle-floating" title="Alternar Tema" style="position: fixed; top: 24px; right: 24px; z-index: 1000;">
+        <i class="bi bi-moon-fill" id="theme-toggle-icon-floating"></i>
+    </button>
+
     <!-- =========================================================
          1. TELA DE CARREGAMENTO (LOADING SCREEN)
          ========================================================= -->
     <div id="screen-loading" class="auth-wrapper" style="display: flex;">
         <div class="auth-card" style="text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px;">
             <div class="spinner" style="width: 48px; height: 48px; border-width: 4px;"></div>
-            <p style="font-weight: 600; color: #001c57; font-size: 16px;">Carregando o sistema de chamados...</p>
+            <p style="font-weight: 600; color: var(--title-color); font-size: 16px;">Carregando o sistema de chamados...</p>
         </div>
     </div>
 
@@ -111,6 +127,10 @@
                     <span class="profile-dept" id="navbar-profile-dept">Aguardando Setor</span>
                     <span class="profile-role-badge" id="navbar-profile-role">TI</span>
                 </div>
+                <!-- Botão Alternar Tema no Navbar -->
+                <button class="btn-theme-toggle" id="theme-toggle-navbar" title="Alternar Tema" style="margin-right: 12px;">
+                    <i class="bi bi-moon-fill" id="theme-toggle-icon-navbar"></i>
+                </button>
                 <button class="btn-logout" id="logout-btn-navbar" title="Sair do Portal">
                     <i class="bi bi-box-arrow-right"></i>
                     <span>Sair</span>
@@ -477,8 +497,8 @@
                 </div>
 
                 <!-- Setores de Apoio (Adicionado na Fase 3) -->
-                <div id="modal-ticket-support-section" style="background: #f8fafc; border: 1px solid var(--border-color); padding: 16px; border-radius: var(--radius-md); display: none; flex-direction: column; gap: 8px;">
-                    <h3 class="modal-section-title" style="margin-bottom: 4px; color: #001c57;">Setores de Apoio</h3>
+                <div id="modal-ticket-support-section" style="background: var(--bg-hover); border: 1px solid var(--border-color); padding: 16px; border-radius: var(--radius-md); display: none; flex-direction: column; gap: 8px;">
+                    <h3 class="modal-section-title" style="margin-bottom: 4px; color: var(--title-color);">Setores de Apoio</h3>
                     <div id="modal-ticket-support-list" style="display: flex; flex-wrap: wrap; gap: 8px;">
                         <!-- Badges de apoio preenchidos via JS -->
                     </div>
@@ -500,7 +520,7 @@
 
                 <!-- Painel de Controle de Atendimento (TI e Setor Alvo) -->
                 <div class="ticket-control-panel" id="ticket-control-panel">
-                    <h3 class="modal-section-title" style="color: #001c57;">Painel de Atendimento</h3>
+                    <h3 class="modal-section-title" style="color: var(--title-color);">Painel de Atendimento</h3>
                     <div class="control-row">
                         <div class="control-item">
                             <label class="form-label" style="font-size: 11px;">Status do Chamado</label>

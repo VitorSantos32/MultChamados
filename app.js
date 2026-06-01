@@ -149,6 +149,8 @@ const dom = {
     navbarProfileRole: document.getElementById('navbar-profile-role'),
     navbarProfileDept: document.getElementById('navbar-profile-dept'),
     logoutBtnNavbar: document.getElementById('logout-btn-navbar'),
+    themeToggleNavbar: document.getElementById('theme-toggle-navbar'),
+    themeToggleFloating: document.getElementById('theme-toggle-floating'),
     btnBackPortal: document.getElementById('btn-back-portal'),
     tabPortal: document.getElementById('tab-content-portal'),
     portalGrid: document.getElementById('portal-grid'),
@@ -222,6 +224,10 @@ let authMode = 'login'; // 'login' ou 'register'
 window.addEventListener('DOMContentLoaded', initApp);
 
 async function initApp() {
+    // Sincronizar tema no carregamento inicial
+    const initialTheme = document.documentElement.getAttribute('data-theme') || 'light';
+    applyTheme(initialTheme);
+
     setupEventListeners();
     
     // Desbloquear contexto de áudio em qualquer interação do usuário
@@ -282,17 +288,25 @@ function showView(viewName) {
     dom.dashboardScreen.style.display = 'none';
     
     // Exibe a ativa
-    if (viewName === 'loading') dom.loadingScreen.style.display = 'flex';
+    if (viewName === 'loading') {
+        dom.loadingScreen.style.display = 'flex';
+        document.body.classList.remove('dashboard-active');
+    }
     else if (viewName === 'auth') {
         dom.authScreen.style.display = 'flex';
+        document.body.classList.remove('dashboard-active');
         resetAuthForm();
     }
     else if (viewName === 'pending') {
         dom.pendingScreen.style.display = 'flex';
+        document.body.classList.remove('dashboard-active');
         // Atualiza email exibido na tela de pendência
         document.getElementById('pending-user-email').innerText = state.currentUser.email;
     }
-    else if (viewName === 'dashboard') dom.dashboardScreen.style.display = 'flex';
+    else if (viewName === 'dashboard') {
+        dom.dashboardScreen.style.display = 'flex';
+        document.body.classList.add('dashboard-active');
+    }
 }
 
 // -------------------------------------------------------------
@@ -1522,6 +1536,37 @@ async function handleLogout() {
     }
 }
 
+// Alterna e gerencia o tema global
+function applyTheme(theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem('theme', theme);
+    
+    // Atualiza ícones dos botões de alternância
+    const isDark = theme === 'dark';
+    
+    const iconNavbar = document.getElementById('theme-toggle-icon-navbar');
+    const iconFloating = document.getElementById('theme-toggle-icon-floating');
+    
+    if (iconNavbar) {
+        iconNavbar.className = isDark ? 'bi bi-sun-fill' : 'bi bi-moon-fill';
+    }
+    if (iconFloating) {
+        iconFloating.className = isDark ? 'bi bi-sun-fill' : 'bi bi-moon-fill';
+    }
+    
+    // Recriar gráficos se o usuário de TI estiver vendo o dashboard
+    if (state.currentUser && state.userProfile && state.userProfile.role === 'TI' && state.activeView === 'dashboard') {
+        renderMetricsDashboard();
+    }
+}
+
+function toggleTheme() {
+    const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
+    const nextTheme = currentTheme === 'dark' ? 'light' : 'dark';
+    applyTheme(nextTheme);
+    showToast(`Tema ${nextTheme === 'dark' ? 'escuro' : 'claro'} ativado!`);
+}
+
 // -------------------------------------------------------------
 // Listeners e Utilitários de Eventos
 // -------------------------------------------------------------
@@ -1530,6 +1575,10 @@ function setupEventListeners() {
     dom.loginForm.addEventListener('submit', handleAuthSubmit);
     dom.toggleAuthBtn.addEventListener('click', toggleAuthMode);
     dom.logoutBtnNavbar.addEventListener('click', handleLogout);
+    
+    // Alternância de Tema
+    if (dom.themeToggleNavbar) dom.themeToggleNavbar.addEventListener('click', toggleTheme);
+    if (dom.themeToggleFloating) dom.themeToggleFloating.addEventListener('click', toggleTheme);
     
     // Voltar para o portal
     dom.btnBackPortal.addEventListener('click', (e) => {
@@ -1977,7 +2026,15 @@ function renderMetricsDashboard() {
     if (chartInstances.departments) chartInstances.departments.destroy();
     if (chartInstances.priorities) chartInstances.priorities.destroy();
 
-    // 3. Gráfico de Status (Doughnut)
+    // 3. Obter cores de acordo com o tema ativo
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    const textColor = isDark ? '#94a3b8' : '#525252';
+    const cardBgColor = isDark ? '#131b2e' : '#ffffff';
+    const priorityBgs = isDark ? 
+        ['rgba(15, 98, 254, 0.25)', 'rgba(25, 135, 84, 0.25)', 'rgba(245, 158, 11, 0.25)', 'rgba(218, 30, 40, 0.25)'] :
+        ['#edf5ff', '#e2f9e9', '#fef3c7', '#fff1f1'];
+
+    // 4. Gráfico de Status (Doughnut)
     const statusCounts = { open: 0, in_progress: 0, resolved: 0, closed: 0 };
     state.tickets.forEach(t => {
         if (statusCounts[t.status] !== undefined) statusCounts[t.status]++;
@@ -1992,19 +2049,26 @@ function renderMetricsDashboard() {
                 data: [statusCounts.open, statusCounts.in_progress, statusCounts.resolved, statusCounts.closed],
                 backgroundColor: ['#0f62fe', '#f59e0b', '#198754', '#6f767e'],
                 borderWidth: 2,
-                borderColor: '#ffffff'
+                borderColor: cardBgColor
             }]
         },
         options: {
             responsive: true,
             maintainAspectRatio: false,
             plugins: {
-                legend: { position: 'bottom', labels: { boxWidth: 12, font: { family: 'Inter', size: 12 } } }
+                legend: { 
+                    position: 'bottom', 
+                    labels: { 
+                        boxWidth: 12, 
+                        color: textColor,
+                        font: { family: 'Inter', size: 12 } 
+                    } 
+                }
             }
         }
     });
 
-    // 4. Gráfico de Chamados por Setor (Horizontal Bar)
+    // 5. Gráfico de Chamados por Setor (Horizontal Bar)
     const deptCounts = {};
     state.departments.forEach(d => {
         deptCounts[d.name] = 0;
@@ -2038,13 +2102,13 @@ function renderMetricsDashboard() {
                 legend: { display: false }
             },
             scales: {
-                x: { grid: { display: false }, ticks: { precision: 0 } },
-                y: { grid: { display: false } }
+                x: { grid: { display: false }, ticks: { precision: 0, color: textColor } },
+                y: { grid: { display: false }, ticks: { color: textColor } }
             }
         }
     });
 
-    // 5. Gráfico de Prioridades (Bar)
+    // 6. Gráfico de Prioridades (Bar)
     const priorityCounts = { low: 0, medium: 0, high: 0, urgent: 0 };
     state.tickets.forEach(t => {
         if (priorityCounts[t.priority] !== undefined) priorityCounts[t.priority]++;
@@ -2058,7 +2122,7 @@ function renderMetricsDashboard() {
             datasets: [{
                 label: 'Volume',
                 data: [priorityCounts.low, priorityCounts.medium, priorityCounts.high, priorityCounts.urgent],
-                backgroundColor: ['#edf5ff', '#e2f9e9', '#fef3c7', '#fff1f1'],
+                backgroundColor: priorityBgs,
                 borderColor: ['#0f62fe', '#198754', '#f59e0b', '#da1e28'],
                 borderWidth: 2,
                 borderRadius: 4
@@ -2071,8 +2135,8 @@ function renderMetricsDashboard() {
                 legend: { display: false }
             },
             scales: {
-                x: { grid: { display: false } },
-                y: { grid: { display: false }, ticks: { precision: 0 } }
+                x: { grid: { display: false }, ticks: { color: textColor } },
+                y: { grid: { display: false }, ticks: { precision: 0, color: textColor } }
             }
         }
     });

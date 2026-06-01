@@ -344,7 +344,14 @@ CREATE POLICY "Permitir atualização de perfil pelo TI ou alteração do própr
 CREATE POLICY "Permitir leitura de chamados por criador, destinatário, apoio ou TI" ON public.tickets
     FOR SELECT TO authenticated
     USING (
-        public.can_read_ticket(id, auth.uid())
+        public.get_user_role(auth.uid()) = 'TI'
+        OR created_by = auth.uid()
+        OR assigned_to = auth.uid()
+        OR target_department_id = public.get_user_dept(auth.uid())
+        OR EXISTS (
+            SELECT 1 FROM public.ticket_support_departments sd
+            WHERE sd.ticket_id = id AND sd.department_id = public.get_user_dept(auth.uid())
+        )
     );
 
 CREATE POLICY "Permitir inserção de chamados para usuários aprovados" ON public.tickets
@@ -357,10 +364,16 @@ CREATE POLICY "Permitir inserção de chamados para usuários aprovados" ON publ
 CREATE POLICY "Permitir atualização de chamados por criador, destinatário, apoio ou TI" ON public.tickets
     FOR UPDATE TO authenticated
     USING (
-        public.can_read_ticket(id, auth.uid())
+        public.get_user_role(auth.uid()) = 'TI'
+        OR created_by = auth.uid()
+        OR assigned_to = auth.uid()
+        OR target_department_id = public.get_user_dept(auth.uid())
     )
     WITH CHECK (
-        public.can_read_ticket(id, auth.uid())
+        public.get_user_role(auth.uid()) = 'TI'
+        OR created_by = auth.uid()
+        OR assigned_to = auth.uid()
+        OR target_department_id = public.get_user_dept(auth.uid())
     );
 
 CREATE POLICY "Permitir exclusão de chamados apenas para TI" ON public.tickets
